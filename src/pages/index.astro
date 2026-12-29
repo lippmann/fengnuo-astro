@@ -1,439 +1,217 @@
 ---
 import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import feedData from '../data/feed.json';
+const books = (await getCollection('books')).sort((a,b) => a.data.order-b.data.order);
+const articles = (await getCollection('writing')).sort((a,b)=>b.data.date.getTime()-a.data.date.getTime());
+const projects = (await getCollection('projects')).sort((a,b)=>a.data.order-b.data.order);
+const feed = (feedData as any[]).slice().sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
+const featured = books.slice(-3).reverse();
+const latest = feed[0];
+const lastLabel = latest?.platform === 'weread' ? '读书笔记' : latest?.platform === 'twitter' ? '推特博文' : '豆瓣广播';
+const lastTitle = latest?.platform === 'weread' ? (latest.text || '').split('\n')[0] : '';
+const dates = (d:Date) => d.toISOString().slice(0,10).replaceAll('-','.');
+const socials = [
+  ['微信阅读','微信读书阅读记录','https://read.fengnuo.me'],
+  ['豆瓣','日常记录及书影音标记','https://www.douban.com/people/L.Revolution/'],
+  ['X','英文吐槽','https://x.com/Surudo1892'],
+  ['Goodreads','西文书阅读记录','https://www.goodreads.com/user/show/6966773-rui'],
+  ['BOOKMETER','日文书阅读记录','https://bookmeter.com/users/994960'],
+  ['GitHub','vibe coding 作品集散地','https://github.com/lippmann'],
+];
+const sections = [
+  {no:'01',en:'TRANSLATIONS',zh:'译的书',count:`${books.length} 部译作`,desc:'在两种语言之间。',href:'/translations'},
+  {no:'02',en:'WRITING',zh:'写的文',count:`${articles.length} 篇文章`,desc:'科普、财经、社会与人文。',href:'/writing'},
+  {no:'03',en:'PROJECTS',zh:'编的程',count:`${projects.length} 个项目`,desc:'为自己解决一些问题。',href:'/projects'},
+  {no:'04',en:'MURMURS',zh:'碎的念',count:`${feed.length.toLocaleString('en-US')} 条记录`,desc:'日常、阅读与只言片语。',href:'/tweets'},
+];
 ---
-
 <Base title="冯诺" description="冯诺 — 译者、写作者、Vibe Coder">
+<div class="home">
+  <header class="masthead shell">
+    <a href="/" class="wordmark" aria-label="冯诺主页">FENGNUO<span>.</span>ME</a>
+    <nav aria-label="主页栏目" class="nav-links">
+      {sections.map(s=><a href={s.href}>{s.zh}</a>)}
+    </nav>
+    <button type="button" class="theme-toggle" id="themeBtn" aria-label="切换明暗主题" title="切换明暗主题"><span class="theme-symbol" aria-hidden="true"></span><span id="themeLabel">夜读</span></button>
+  </header>
 
-<button class="theme-toggle" id="themeBtn" onclick="toggleTheme()" aria-label="切换主题">
-  <svg id="iconSun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:none">
-    <circle cx="12" cy="12" r="4"/>
-    <line x1="12" y1="2" x2="12" y2="4"/>
-    <line x1="12" y1="20" x2="12" y2="22"/>
-    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
-    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-    <line x1="2" y1="12" x2="4" y2="12"/>
-    <line x1="20" y1="12" x2="22" y2="12"/>
-    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
-    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-  </svg>
-  <svg id="iconMoon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-  </svg>
-</button>
+  <main class="shell">
+    <section class="intro" aria-labelledby="home-name">
+      <div class="intro-copy">
+        <div class="folio"><span class="folio-dot"></span> A PERSONAL ARCHIVE <i></i> BEIJING</div>
+        <div class="name-lockup">
+          <h1 id="home-name">冯诺<span>.</span></h1>
+          <p class="roman">Feng Nuo</p>
+        </div>
+        <p class="roles">译者<span> / </span>写作者<span> / </span>Vibe Coder</p>
+        <div class="intro-text">
+          <p><strong>职业键盘侠。</strong>写过百万字的文，译过十几本书，现在大厂 AI 口从事吹牛的工种</p>
+          <p><strong>语言爱好者。</strong>英语 CATTI 二级译者、日语 N1、西班牙语自测 B1、韩语认得谚文</p>
+          <p><strong>杂食动物。</strong>阅读狂魔、20 年利物浦球迷、英式摇滚&amp;音乐剧爱好者</p>
+        </div>
+        <a class="browse" href="#archive">翻开目录 <span aria-hidden="true">↓</span></a>
+      </div>
+      <a class="book-feature" href="/translations" aria-label="浏览译的书">
+        <div class="book-feature-top"><span>ON THE SHELF</span><span>01 — {String(books.length).padStart(2,'0')}</span></div>
+        <div class="cover-composition" aria-hidden="true">
+          <div class="orbit-lines"><i></i><i></i><i></i></div>
+          {featured.map((b,i)=><figure class:list={['book-jacket',`jacket-${i}`]}><img src={b.data.cover} alt="" width="200" height="300" loading="eager" decoding="async"/></figure>)}
+        </div>
+        <div class="book-feature-bottom"><span>译作选辑 <small>SELECTED TRANSLATIONS</small></span><span class="corner-arrow" aria-hidden="true">↗</span></div>
+      </a>
+    </section>
 
-<section class="hero">
-  <div class="hero-left">
-    <p class="hero-eyebrow">译者 · 写作者 · Vibe Coder</p>
-    <h1 class="hero-name">冯诺<span class="hero-name-dot">.</span></h1>
-    <div class="hero-tagline">
-      <p>职业键盘侠。写过百万字的文，译过十几本书，现在大厂 AI 口从事吹牛的工种</p>
-      <p>语言爱好者。英语 CATTI 二级译者、日语 N1、西班牙语自测 B1、韩语认得谚文</p>
-      <p>杂食动物。阅读狂魔、20 年利物浦球迷、英式摇滚&amp;音乐剧爱好者</p>
-    </div>
-    <div class="hero-social">
-      <p class="social-label">我的网络行踪：</p>
-      <div class="social-row">
-        <a class="social-link" href="https://read.fengnuo.me" target="_blank" rel="noopener">微信阅读</a>
-        <span class="social-desc">微信读书阅读记录</span>
+    <section id="archive" class="archive" aria-labelledby="archive-title">
+      <div class="section-label"><h2 id="archive-title">目录 <em>Index</em></h2><span>FOUR WAYS IN &nbsp; / &nbsp; 04</span></div>
+      <div class="directory">
+        {sections.map(s=><a class="directory-entry" href={s.href}>
+          <span class="directory-number">{s.no}</span>
+          <div class="directory-heading"><span>{s.en}</span><h3>{s.zh}</h3></div>
+          <div class="directory-info"><span>{s.count}</span><p>{s.desc}</p></div>
+          <span class="directory-arrow" aria-hidden="true">↗</span>
+        </a>)}
       </div>
-      <div class="social-row">
-        <a class="social-link" href="https://www.douban.com/people/L.Revolution/" target="_blank" rel="noopener">豆瓣</a>
-        <span class="social-desc">日常记录及书影音标记</span>
-      </div>
-      <div class="social-row">
-        <a class="social-link" href="https://x.com/Surudo1892" target="_blank" rel="noopener">X</a>
-        <span class="social-desc">英文吐槽</span>
-      </div>
-      <div class="social-row">
-        <a class="social-link" href="https://www.goodreads.com/user/show/6966773-rui" target="_blank" rel="noopener">Goodreads</a>
-        <span class="social-desc">西文书阅读记录</span>
-      </div>
-      <div class="social-row">
-        <a class="social-link" href="https://bookmeter.com/users/994960" target="_blank" rel="noopener">BOOKMETER</a>
-        <span class="social-desc">日文书阅读记录</span>
-      </div>
-      <div class="social-row">
-        <a class="social-link" href="https://github.com/lippmann" target="_blank" rel="noopener">GitHub</a>
-        <span class="social-desc">vibe coding 作品集散地</span>
-      </div>
-    </div>
-  </div>
-  <div class="hero-right">
-    <a class="work-card" href="/translations">
-      <div class="work-num">01 · Translations</div>
-      <div class="work-title">译的书</div>
-      <div class="work-arrow">→</div>
-      <svg class="card-svg svg-books" width="220" height="143" viewBox="0 0 140 90" fill="none" stroke="currentColor" aria-hidden="true">        <g class="book-l">
-          <rect x="6"  y="8" width="54" height="74" rx="2" stroke-width="1.2"/>
-          <line x1="19" y1="8"  x2="19" y2="82" stroke-width=".7" opacity=".3"/>
-          <line x1="60" y1="10" x2="60" y2="80" stroke-width="3" stroke-linecap="round" opacity=".07"/>
-          <line x1="24" y1="26" x2="52" y2="26" stroke-width="2"   stroke-linecap="round"/>
-          <line x1="24" y1="35" x2="50" y2="35" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
-          <line x1="24" y1="44" x2="44" y2="44" stroke-width="1"   stroke-linecap="round" opacity=".38"/>
-          <line x1="24" y1="64" x2="46" y2="64" stroke-width=".8"  stroke-linecap="round" opacity=".3"/>
-        </g>
-        <g opacity=".4">
-          <path d="M70 40 Q73 37 76 40" fill="none" stroke-width="1" stroke-linecap="round"/>
-          <path d="M70 47 Q73 44 76 47" fill="none" stroke-width="1" stroke-linecap="round"/>
-        </g>
-        <g class="book-r">
-          <rect x="80" y="8" width="54" height="74" rx="2" stroke-width="1.2"/>
-          <line x1="93"  y1="8"  x2="93"  y2="82" stroke-width=".7" opacity=".3"/>
-          <line x1="80"  y1="10" x2="80"  y2="80" stroke-width="3"  stroke-linecap="round" opacity=".07"/>
-          <line x1="98" y1="26" x2="126" y2="26" stroke-width="2"   stroke-linecap="round"/>
-          <line x1="98" y1="35" x2="122" y2="35" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
-          <line x1="98" y1="44" x2="112" y2="44" stroke-width="1"   stroke-linecap="round" opacity=".38"/>
-          <line x1="98" y1="64" x2="120" y2="64" stroke-width=".8"  stroke-linecap="round" opacity=".3"/>
-        </g>
-      </svg>
-    </a>
-    <a class="work-card" href="/writing">
-      <div class="work-num">02 · Writing</div>
-      <div class="work-title">写的文</div>
-      <div class="work-arrow">→</div>
-      <svg class="card-svg svg-pen" width="220" height="152" viewBox="0 0 130 90" fill="none" stroke="currentColor" aria-hidden="true">
-        <line x1="8"  y1="16" x2="122" y2="16" stroke-width="1"   stroke-linecap="round" opacity=".5"/>
-        <line x1="8"  y1="31" x2="122" y2="31" stroke-width="1"   stroke-linecap="round" opacity=".5"/>
-        <line x1="8"  y1="46" x2="122" y2="46" stroke-width="1"   stroke-linecap="round" opacity=".5"/>
-        <line x1="8"  y1="61" x2="88"  y2="61" stroke-width="1"   stroke-linecap="round" opacity=".5"/>
-        <path class="write-line" d="M88 61 C98 61 108 55 118 50" stroke-width="1.5" stroke-linecap="round"/>
-        <circle class="pen-tip" cx="118" cy="50" r="2.5" fill="currentColor" stroke="none"/>
-        <line x1="24" y1="8"  x2="24"  y2="82" stroke-width=".8"  stroke-linecap="round" opacity=".35"/>
-      </svg>
-    </a>
-    <a class="work-card" href="/projects">
-      <div class="work-num">03 · Projects</div>
-      <div class="work-title">编的程</div>
-      <div class="work-arrow">→</div>
-      <svg class="card-svg svg-code" width="220" height="152" viewBox="0 0 130 90" fill="none" stroke="currentColor" aria-hidden="true">
-        <rect x="8" y="8" width="114" height="74" rx="6" stroke-width="1" opacity=".4"/>
-        <circle cx="22" cy="22" r="3.5" stroke-width="1" opacity=".5"/>
-        <circle cx="34" cy="22" r="3.5" stroke-width="1" opacity=".5"/>
-        <circle cx="46" cy="22" r="3.5" stroke-width="1" opacity=".5"/>
-        <line x1="8" y1="32" x2="122" y2="32" stroke-width=".8" opacity=".3"/>
-        <g class="bracket-l">
-          <path d="M38 46 L30 46 L30 58 L38 58" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </g>
-        <g class="bracket-r">
-          <path d="M92 46 L100 46 L100 58 L92 58" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </g>
-        <path d="M50 52 L56 47 L50 42" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
-        <rect class="cursor" x="62" y="44" width="14" height="2.5" rx="1.2" fill="currentColor" stroke="none"/>
-        <line x1="20" y1="72" x2="60" y2="72" stroke-width=".8" opacity=".2" stroke-linecap="round"/>
-      </svg>
-    </a>
-    <a class="work-card" href="/tweets">
-      <div class="work-num">04 · Tweets</div>
-      <div class="work-title">碎的念</div>
-      <div class="work-arrow">→</div>
-      <svg class="card-svg svg-fragments" width="220" height="168" viewBox="0 0 130 100" fill="none" stroke="currentColor" aria-hidden="true">
-        <g class="frag-a">
-          <circle cx="65" cy="42" r="28" stroke-width="1.2"/>
-          <line x1="45" y1="35" x2="85" y2="35" stroke-width="1" opacity=".55" stroke-linecap="round"/>
-          <line x1="45" y1="43" x2="85" y2="43" stroke-width="1" opacity=".55" stroke-linecap="round"/>
-          <line x1="45" y1="51" x2="72" y2="51" stroke-width="1" opacity=".4"  stroke-linecap="round"/>
-        </g>
-        <circle class="frag-b" cx="48" cy="78" r="5.5" stroke-width="1.1"/>
-        <circle class="frag-c" cx="36" cy="88" r="3.5" stroke-width="1"/>
-        <circle class="frag-d" cx="26" cy="95" r="2"   stroke-width=".9"/>
-        <circle class="frag-b" cx="102" cy="22" r="7"  stroke-width="1"  opacity=".5"/>
-        <circle class="frag-c" cx="112" cy="36" r="4"  stroke-width=".9" opacity=".4"/>
-      </svg>
-    </a>
-  </div>
-</section>
+    </section>
 
-<footer>
-  <span class="footer-text">© 2026 冯诺</span>
-</footer>
+    <section class="recent" aria-labelledby="recent-title">
+      <div class="section-label"><h2 id="recent-title">最近一页 <em>On my desk</em></h2><span>FROM THE ARCHIVE</span></div>
+      <div class="recent-grid">
+        <div class="editorial">
+          <div class="mini-head"><span>写的文 · ARCHIVE</span><a href="/writing">全部文章 ↗</a></div>
+          {articles.slice(0,3).map((a,i)=><a class="article-row" href={`/writing/${a.slug}`}>
+            <span class="article-date">{dates(a.data.date)}</span><div><h3>{a.data.title}</h3><span class="article-media">{a.data.media}</span></div><span aria-hidden="true">↗</span>
+          </a>)}
+        </div>
+        <div class="sidebar">
+          {projects[0] && <a href={`/projects/${projects[0].slug}`} class="project-spotlight">
+            <div class="mini-head"><span>编的程 · A PROJECT</span><span aria-hidden="true">↗</span></div>
+            {projects[0].data.icon && <img class="project-icon" src={projects[0].data.icon} alt="" width="64" height="64" loading="lazy" />}
+            <h3>{projects[0].data.title}</h3><p>{projects[0].data.subtitle}</p>
+          </a>}
+          {latest && <a href="/tweets" class="murmur-spotlight"><div class="mini-head"><span>碎的念 · {lastLabel}</span><span>{latest.date?.replaceAll('-','.')}</span></div><h3>{lastTitle || '新的一则碎念'}</h3><span class="fragment-link">打开碎念 ↗</span></a>}
+        </div>
+      </div>
+    </section>
 
+    <section class="elsewhere" aria-labelledby="elsewhere-title">
+      <div class="section-label"><h2 id="elsewhere-title">我的网络行踪 <em>Elsewhere</em></h2><span>06 LINKS / EXTERNAL</span></div>
+      <div class="social-grid">
+        {socials.map(([label,desc,url])=><a href={url} target="_blank" rel="noopener noreferrer" class="social-row"><div><strong>{label}</strong><span>{desc}</span></div><b aria-hidden="true">↗</b></a>)}
+      </div>
+    </section>
+  </main>
+  <footer class="footer shell"><div><a class="footer-brand" href="/">冯诺<span>.</span></a><span>© 2026 冯诺</span></div><a href="#" class="back-top">返回顶部 ↑</a></footer>
+</div>
 </Base>
-
 <style>
-.theme-toggle {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  z-index: 99;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--dim);
-  display: flex;
-  align-items: center;
-  padding: 4px;
-  transition: color .2s;
+.home {
+  --page: #f9f7f0; --ink: #242d29; --soft: #62665d; --rule-new: #d3d0c4; --accent: #ad402d; --field: #e6ece0; --field-ink: #263d31; --quiet: #ece8dc;
+  background:var(--page); color:var(--ink); min-height:100vh;
+  font-family:'Noto Serif SC','Songti SC','Source Han Serif SC',serif;
+  font-size:15px; line-height:1.7;
 }
-.theme-toggle:hover { color: var(--paper); }
-.theme-toggle svg { width: 15px; height: 15px; }
-
-.hero {
-  padding: 0 0 0 60px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  align-items: stretch;
-  height: 100vh;
-  border-bottom: 1px solid var(--rule);
+:global(html[data-theme='dark']) .home {
+  --page:#171f1c; --ink:#f1efe5; --soft:#b6b8aa; --rule-new:#39463d; --accent:#f08b76; --field:#2b3b30; --field-ink:#eeeae0; --quiet:#222d26;
 }
-.hero-left {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 80px 0;
-}
-.hero-eyebrow {
-  font-family: 'Libre Baskerville', serif;
-  font-size: 10px;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--dim);
-  font-weight: 400;
-  margin-bottom: 32px;
-}
-.hero-name {
-  font-family: 'Noto Serif SC', serif;
-  font-size: clamp(72px, 10vw, 120px);
-  font-weight: 900;
-  line-height: 1.0;
-  letter-spacing: -.02em;
-  color: var(--paper);
-  margin-bottom: 0;
-}
-.hero-name-dot {
-  color: var(--gold);
-}
-.hero-tagline {
-  font-family: 'Noto Serif SC', serif;
-  font-size: 14px;
-  font-weight: 300;
-  line-height: 1.9;
-  color: var(--dim);
-  display: inline-block;
-  margin-top: 36px;
-}
-.hero-tagline p {
-  margin: 0 0 14px;
-  white-space: nowrap;
-}
-.hero-tagline p:last-child { margin-bottom: 0; }
-.hero-roles {
-  display: flex;
-  gap: 20px;
-  margin-top: 28px;
-}
-.hero-role {
-  font-size: 10px;
-  font-weight: 300;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.hero-role + .hero-role::before {
-  content: '·';
-  margin-right: 20px;
-  color: var(--gold);
-  opacity: .5;
-}
-.hero-social {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 40px;
-}
-.social-label {
-  font-size: 11px;
-  color: var(--dim);
-  letter-spacing: .04em;
-  margin: 0 0 2px;
-}
-.social-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.social-link {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 12px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  font-family: 'Libre Baskerville', serif;
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: .06em;
-  color: var(--dim);
-  text-transform: uppercase;
-  transition: border-color .2s, color .2s, background .2s;
-  white-space: nowrap;
-}
-.social-link:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 6%, transparent);
-}
-.social-desc {
-  font-size: 11px;
-  color: var(--dim);
-  opacity: .6;
-}
-
-.hero-right {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 1px;
-  background: var(--rule);
-  border-left: 1px solid var(--rule);
-}
-.work-card {
-  background: var(--bg);
-  padding: 36px 32px;
-  border-radius: 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  cursor: pointer;
-  transition: background .2s, transform .2s;
-  border: 1px solid var(--rule);
-  position: relative;
-  overflow: hidden;
-}
-.work-card:hover {
-  background: var(--surface);
-  transform: none;
-}
-
-/* ── SVG illustrations ── */
-.card-svg {
-  position: absolute;
-  left: 50%;
-  top: 55%;
-  transform: translate(-50%, -50%);
-  opacity: .15;
-  color: var(--gold);
-  pointer-events: none;
-  transition: opacity .5s ease, transform .6s cubic-bezier(.22,1,.36,1);
-}
-.work-card:hover .card-svg {
-  opacity: .3;
-  transform: translate(-50%, -54%) scale(1.04);
-}
-
-/* 译的书 — 两册分开合拢 */
-@keyframes spread-l {
-  0%, 100% { transform: translateX(0); }
-  45%, 55% { transform: translateX(-12px); }
-}
-@keyframes spread-r {
-  0%, 100% { transform: translateX(0); }
-  45%, 55% { transform: translateX(12px); }
-}
-.work-card:hover .svg-books .book-l { animation: spread-l 3.2s cubic-bezier(.45,0,.55,1) infinite; }
-.work-card:hover .svg-books .book-r { animation: spread-r 3.2s cubic-bezier(.45,0,.55,1) infinite; }
-
-/* 写的文 — 钢笔尖脉冲 + 末行书写 */
-@keyframes pen-pulse {
-  0%, 100% { r: 2.5; opacity: 1; }
-  50%       { r: 4;   opacity: .5; }
-}
-.svg-pen .write-line {
-  stroke-dasharray: 34;
-  stroke-dashoffset: 34;
-  transition: stroke-dashoffset 1s .15s ease;
-}
-.work-card:hover .svg-pen .write-line { stroke-dashoffset: 0; }
-.work-card:hover .svg-pen .pen-tip   { animation: pen-pulse 2.4s ease-in-out infinite; }
-
-/* 编的程 — 括号滑入 + 光标闪烁 */
-@keyframes cursor-blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-.svg-code .bracket-l { transform: translateX(8px);  transition: transform .5s cubic-bezier(.22,1,.36,1); }
-.svg-code .bracket-r { transform: translateX(-8px); transition: transform .5s cubic-bezier(.22,1,.36,1); }
-.work-card:hover .svg-code .bracket-l,
-.work-card:hover .svg-code .bracket-r { transform: translateX(0); }
-.work-card:hover .svg-code .cursor    { animation: cursor-blink 1s step-end infinite; }
-
-/* 碎的念 — 气泡漂浮 */
-@keyframes float-a { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-@keyframes float-b { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
-@keyframes float-c { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
-.work-card:hover .svg-fragments .frag-a { animation: float-a 3s ease-in-out infinite; }
-.work-card:hover .svg-fragments .frag-b { animation: float-b 3s .4s ease-in-out infinite; }
-.work-card:hover .svg-fragments .frag-c { animation: float-c 3s .8s ease-in-out infinite; }
-.work-card:hover .svg-fragments .frag-d { animation: float-a 3s 1.2s ease-in-out infinite; }
-.work-num {
-  font-size: 9px;
-  font-weight: 300;
-  letter-spacing: .14em;
-  color: var(--gold);
-}
-.work-title {
-  font-family: 'Noto Serif SC', serif;
-  font-size: clamp(22px, 2.5vw, 28px);
-  font-weight: 700;
-  color: var(--paper);
-  letter-spacing: .01em;
-  flex: 1;
-}
-.work-arrow {
-  font-size: 13px;
-  color: var(--gold);
-  opacity: .6;
-}
-
-footer {
-  padding: 28px 60px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid var(--rule);
-}
-.footer-text {
-  font-size: 10px;
-  font-weight: 300;
-  letter-spacing: .14em;
-  color: var(--muted);
-}
-
-@media (max-width: 900px) {
-  .hero {
-    grid-template-columns: 1fr;
-    height: auto;
-    padding: 60px 24px 0;
-  }
-  .hero-left { padding: 0 0 48px; }
-  .hero-right {
-    border-left: none;
-    border-top: 1px solid var(--rule);
-    margin: 0 -24px;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
-  }
-  nav { padding: 0 24px; }
-  footer { padding: 24px; }
-  .hero-tagline { display: block; }
-  .hero-tagline p { white-space: normal; }
-}
+.home a {color:inherit;text-decoration:none;}
+.home a:focus-visible,.home button:focus-visible {outline:2px solid var(--accent);outline-offset:5px;}
+.shell {width:min(100% - 112px,1320px);margin-inline:auto;}
+.masthead {height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule-new);gap:20px;}
+.wordmark {font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:-.035em;font-weight:500;white-space:nowrap;}
+.wordmark span,.footer-brand span {color:var(--accent);}
+.nav-links {display:flex;align-items:center;gap:clamp(24px,4vw,55px);font-size:14px;font-weight:500;}
+.nav-links a {position:relative;white-space:nowrap;}
+.nav-links a::after {content:'';position:absolute;bottom:-7px;height:1px;left:0;width:0;background:var(--accent);transition:width .23s ease;}
+.nav-links a:hover::after {width:100%;}
+.theme-toggle {display:flex;align-items:center;gap:9px;border:0;background:transparent;color:var(--soft);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;padding:8px 0 8px 10px;}
+.theme-symbol {display:block;width:15px;height:15px;border:1px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%);transform:rotate(-30deg);}
+.intro {display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:clamp(30px,6vw,90px);padding:76px 0 68px;align-items:stretch;}
+.intro-copy {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;}
+.folio {display:flex;align-items:center;gap:10px;font:11px/1.5 'IBM Plex Mono',monospace;letter-spacing:.09em;color:var(--soft);white-space:nowrap;}
+.folio-dot {width:8px;height:8px;border-radius:50%;background:var(--accent);}
+.folio i {display:inline-block;width:22px;height:1px;background:var(--rule-new);}
+.name-lockup {display:flex;align-items:flex-end;gap:22px;margin:25px 0 16px;flex-wrap:wrap;}
+h1 {font-size:clamp(82px,10.1vw,152px);line-height:.99;letter-spacing:-.092em;font-weight:900;margin:0;white-space:nowrap;}
+h1 span {font-family:Georgia,serif;color:var(--accent);font-weight:400;letter-spacing:0;margin-left:.05em;}
+.roman {font-family:'Libre Baskerville',Georgia,serif;font-size:clamp(16px,2.3vw,32px);font-style:italic;line-height:1.2;letter-spacing:-.065em;color:var(--soft);padding-bottom:11px;}
+.roles {margin:0 0 24px;color:var(--ink);font-family:'IBM Plex Mono','Noto Serif SC',monospace;font-size:15px;letter-spacing:-.035em;}
+.roles span {color:var(--accent);padding-inline:4px;}
+.intro-text {max-width:530px;color:var(--soft);font-size:14px;line-height:1.95;}
+.intro-text p {margin:0 0 12px;}
+.intro-text strong {font-weight:600;color:var(--ink);}
+.browse {display:inline-flex;align-items:center;gap:12px;font-size:13px;font-weight:600;margin-top:15px;padding-bottom:4px;border-bottom:1px solid var(--accent);}
+.browse span {color:var(--accent);transition:transform .25s ease;}.browse:hover span {transform:translateY(3px);}
+.book-feature {background:var(--field);color:var(--field-ink)!important;min-height:430px;position:relative;display:flex;flex-direction:column;overflow:hidden;padding:25px 28px;isolation:isolate;}
+.book-feature-top,.book-feature-bottom {position:relative;z-index:4;display:flex;justify-content:space-between;align-items:center;}
+.book-feature-top {font:10px 'IBM Plex Mono',monospace;letter-spacing:.1em;}
+.book-feature-bottom {margin-top:auto;font-weight:700;font-size:19px;gap:10px;align-items:flex-end;}
+.book-feature-bottom small {display:block;font:9px 'IBM Plex Mono',monospace;font-weight:400;letter-spacing:.1em;margin-top:4px;}
+.corner-arrow {display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;width:43px;height:43px;font:24px/1 Georgia,serif;transition:transform .35s ease,background .2s,color .2s;}
+.book-feature:hover .corner-arrow {transform:rotate(8deg);background:var(--field-ink);color:var(--field);}
+.cover-composition {position:relative;flex:1;min-height:320px;isolation:isolate;}
+.orbit-lines {position:absolute;inset:0;z-index:0;display:grid;place-items:center;}
+.orbit-lines i {position:absolute;width:78%;height:73%;border:1px solid currentColor;opacity:.14;border-radius:50%;transform:rotate(-30deg);}
+.orbit-lines i:nth-child(2){width:97%;height:82%;transform:rotate(25deg);}.orbit-lines i:nth-child(3){width:61%;height:95%;transform:rotate(62deg);}
+.book-jacket {position:absolute;top:50%;left:50%;margin:0;width:34%;max-width:168px;min-width:100px;aspect-ratio:2/3;z-index:2;transform-origin:50% 85%;transition:transform .65s cubic-bezier(.2,.9,.2,1);filter:drop-shadow(8px 12px 8px rgba(17,31,23,.16));}
+.book-jacket img {display:block;width:100%;height:100%;object-fit:contain;}
+.jacket-0 {transform:translate(-50%,-48%) rotate(-3deg);z-index:3;}
+.jacket-1 {transform:translate(-105%,-47%) rotate(-12deg);z-index:2;}
+.jacket-2 {transform:translate(4%,-48%) rotate(12deg);z-index:1;}
+.book-feature:hover .jacket-0 {transform:translate(-50%,-55%) rotate(0deg);}.book-feature:hover .jacket-1 {transform:translate(-118%,-46%) rotate(-17deg);}.book-feature:hover .jacket-2{transform:translate(18%,-45%) rotate(17deg);}
+.archive,.recent,.elsewhere {padding-top:24px;padding-bottom:64px;}
+#archive {scroll-margin-top:32px;}
+.section-label {display:flex;justify-content:space-between;align-items:baseline;gap:15px;border-top:1px solid var(--ink);padding:17px 0 18px;}
+.section-label h2 {font-weight:700;line-height:1.2;font-size:25px;letter-spacing:-.035em;}
+.section-label h2 em {font-family:'Libre Baskerville',Georgia,serif;font-size:15px;font-weight:400;color:var(--soft);letter-spacing:-.06em;margin-left:12px;}
+.section-label > span {font:10px 'IBM Plex Mono',monospace;color:var(--soft);letter-spacing:.07em;white-space:nowrap;}
+.directory {border-top:1px solid var(--rule-new);display:grid;grid-template-columns:1fr 1fr;}
+.directory-entry {min-height:154px;display:grid;grid-template-columns:36px minmax(100px,1fr) minmax(130px,.8fr) 26px;align-items:center;gap:13px;border-bottom:1px solid var(--rule-new);padding:24px 20px 24px 0;transition:background .25s;position:relative;}
+.directory-entry:nth-child(even) {border-left:1px solid var(--rule-new);padding-left:27px;padding-right:0;}
+.directory-entry:hover {background:var(--quiet);}
+.directory-number {align-self:start;font:12px 'IBM Plex Mono',monospace;color:var(--accent);}
+.directory-heading > span {font:10px 'IBM Plex Mono',monospace;color:var(--soft);letter-spacing:.08em;}
+.directory-heading h3 {font-size:clamp(28px,3vw,45px);line-height:1.2;font-weight:700;letter-spacing:-.06em;margin:5px 0 0;white-space:nowrap;transition:transform .35s cubic-bezier(.2,.9,.2,1);}
+.directory-entry:hover h3 {transform:translateX(4px);color:var(--accent);}
+.directory-info {font-size:12px;color:var(--soft);line-height:1.6;}
+.directory-info > span {font-weight:600;color:var(--ink);font-size:13px;}
+.directory-info p {margin:8px 0 0;}
+.directory-arrow {font-size:24px;font-weight:400;color:var(--accent);justify-self:end;transition:transform .3s;}
+.directory-entry:hover .directory-arrow {transform:translate(3px,-3px);}
+.recent-grid {display:grid;grid-template-columns:1.5fr 1fr;gap:clamp(26px,4vw,58px);border-top:1px solid var(--rule-new);padding-top:24px;}
+.mini-head {display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:'IBM Plex Mono','Noto Serif SC',monospace;font-size:11px;letter-spacing:.04em;color:var(--soft);margin:0 0 18px;}
+.mini-head a:hover {color:var(--accent);}
+.article-row {display:grid;grid-template-columns:92px 1fr 18px;gap:16px;border-top:1px solid var(--rule-new);padding:19px 0;align-items:start;}
+.article-row:last-child {border-bottom:1px solid var(--rule-new);}
+.article-date,.article-media {font:11px/1.5 'IBM Plex Mono','Noto Serif SC',monospace;color:var(--soft);}
+.article-row h3 {font-size:18px;font-weight:600;line-height:1.6;margin-bottom:5px;}
+.article-row:hover h3 {color:var(--accent);}
+.article-row > span:last-child {color:var(--accent);justify-self:end;}
+.sidebar {display:flex;flex-direction:column;gap:20px;}
+.project-spotlight,.murmur-spotlight {padding:22px 24px;background:var(--quiet);position:relative;min-height:128px;display:block;}
+.project-spotlight h3,.murmur-spotlight h3 {font-size:22px;line-height:1.4;font-weight:700;margin-bottom:5px;}
+.project-spotlight p {font-size:13px;color:var(--soft);max-width:74%;}
+.project-icon {float:right;border-radius:10px;width:56px;height:56px;object-fit:cover;margin-left:16px;}
+.murmur-spotlight {background:transparent;border:1px solid var(--rule-new);}
+.murmur-spotlight h3 {font-size:17px;line-height:1.55;}
+.fragment-link {display:inline-block;color:var(--accent);font-size:12px;margin-top:8px;}
+.social-grid {display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule-new);}
+.social-row {display:flex;align-items:center;justify-content:space-between;padding:20px 0;border-bottom:1px solid var(--rule-new);gap:12px;}
+.social-row:nth-child(3n+2),.social-row:nth-child(3n+3) {border-left:1px solid var(--rule-new);padding-left:24px;}
+.social-row:not(:nth-child(3n)) {padding-right:24px;}
+.social-row strong {font-size:18px;font-weight:500;display:block;}.social-row span {color:var(--soft);font-size:12px;display:block;margin-top:4px;}.social-row b {font-weight:400;color:var(--accent);font-size:19px;}.social-row:hover strong {color:var(--accent);}
+.footer {border-top:1px solid var(--ink);padding:25px 0 30px;display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:11px;font-family:'IBM Plex Mono','Noto Serif SC',monospace;}
+.footer > div {display:flex;align-items:center;gap:20px;}.footer-brand {font:700 19px 'Noto Serif SC',serif;color:var(--ink)!important;}.back-top:hover{color:var(--accent);}
+@media(max-width:1080px){.shell{width:calc(100% - 68px)}.intro{gap:45px;padding-top:55px}.name-lockup{gap:12px}.roman{padding-bottom:0}.directory-entry{grid-template-columns:25px 1fr 22px;gap:10px;min-height:142px}.directory-info{grid-column:2;grid-row:2;display:flex;gap:12px;align-items:baseline;margin-top:-8px}.directory-info p{margin:0}.directory-arrow{grid-column:3;grid-row:1/3}.book-feature{min-height:400px}.cover-composition{min-height:290px}}
+@media(max-width:740px){.shell{width:calc(100% - 38px)}.masthead{height:auto;min-height:64px;flex-wrap:wrap;gap:0;padding:16px 0 12px}.wordmark{font-size:12px}.nav-links{order:3;width:100%;justify-content:space-between;gap:10px;margin-top:15px;font-size:13px}.theme-toggle{font-size:12px}.intro{grid-template-columns:1fr;gap:30px;padding:38px 0 40px}.intro-copy{min-width:0}.folio{font-size:10px}.name-lockup{margin:23px 0 15px;flex-wrap:nowrap;gap:15px}.roman{font-size:21px;padding-bottom:3px}.roles{margin-bottom:17px;font-size:13px}.intro-text{font-size:13px}.intro-text p{margin-bottom:9px}.browse{margin-top:9px}.book-feature{min-height:315px;padding:18px 20px}.cover-composition{min-height:225px}.book-jacket{max-width:138px;width:32%;min-width:86px}.book-feature-bottom{font-size:17px}.corner-arrow{width:36px;height:36px;font-size:21px}.archive,.recent,.elsewhere{padding-top:8px;padding-bottom:40px}.section-label{padding:13px 0;align-items:flex-end}.section-label h2{font-size:22px}.section-label h2 em{font-size:12px;margin-left:7px}.section-label > span{font-size:8px;letter-spacing:0}.directory{grid-template-columns:1fr}.directory-entry,.directory-entry:nth-child(even){border-left:0;padding:18px 2px;min-height:110px}.directory-heading h3{font-size:33px}.directory-info{margin-top:0}.directory-number{align-self:center}.directory-entry{grid-template-columns:22px minmax(0,1fr) 24px;gap:8px}.recent-grid{grid-template-columns:1fr;padding-top:17px;gap:24px}.article-row{grid-template-columns:76px 1fr 15px;gap:10px;padding:15px 0}.article-row h3{font-size:16px}.article-date{font-size:10px}.social-grid{grid-template-columns:1fr 1fr}.social-row:nth-child(n){border-left:0;padding:16px 12px 16px 0}.social-row:nth-child(even){border-left:1px solid var(--rule-new);padding-left:12px;padding-right:0}.social-row strong{font-size:16px}.social-row span{font-size:11px}.footer{padding:20px 0;}.footer>div{gap:12px}}
+@media(max-width:350px){.roman{font-size:15px}.name-lockup{gap:10px}.folio{font-size:9px}.section-label > span{display:none}.directory-info{display:block}.directory-info p{margin-top:3px}.social-grid{grid-template-columns:1fr}.social-row:nth-child(n){border-left:0;padding:14px 0}}
+@media(prefers-reduced-motion:reduce){.home *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
-
 <script is:inline>
-function updateIcon(isDark) {
-  document.getElementById('iconSun').style.display  = isDark ? 'block' : 'none';
-  document.getElementById('iconMoon').style.display = isDark ? 'none'  : 'block';
-}
-function toggleTheme() {
-  var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  var next = isDark ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('site-theme', next);
-  updateIcon(next === 'dark');
-}
-(function () {
-  var saved = localStorage.getItem('site-theme') || 'light';
-  updateIcon(saved === 'dark');
-}());
+(function(){
+ const button=document.getElementById('themeBtn'); const label=document.getElementById('themeLabel');
+ if(!button||!label)return;
+ function sync(){const dark=document.documentElement.getAttribute('data-theme')==='dark';label.textContent=dark?'日读':'夜读';button.setAttribute('aria-pressed',String(dark));}
+ sync();button.addEventListener('click',()=>{const dark=document.documentElement.getAttribute('data-theme')==='dark';const next=dark?'light':'dark';document.documentElement.setAttribute('data-theme',next);localStorage.setItem('site-theme',next);sync();});
+})();
 </script>
