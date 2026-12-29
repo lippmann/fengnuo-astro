@@ -236,7 +236,8 @@ h1 span {font-family:Georgia,serif;color:var(--accent);font-weight:400;letter-sp
 .now-panel-head h3 {font-size:clamp(30px,3.3vw,46px);font-weight:700;letter-spacing:-.06em;line-height:1.15;margin:12px 0 7px;}
 .now-panel-head p {font-size:13px;color:var(--soft);margin:0;line-height:1.7;}
 .reading-list,.dispatch-list {flex:1;min-height:204px;}
-.reading-list :global(.read-row) {min-height:84px;padding:12px 0;display:grid;grid-template-columns:44px minmax(0,1fr) 22px;gap:14px;align-items:center;border-bottom:1px solid var(--rule-new);}
+.reading-list :global(.read-row) {min-height:84px;padding:12px 0;display:grid;grid-template-columns:44px minmax(0,1fr) 22px;gap:14px;align-items:center;border-bottom:1px solid var(--rule-new);color:inherit;text-decoration:none;}
+.reading-list :global(.read-row:focus-visible) {outline:2px solid var(--accent);outline-offset:3px;}
 .reading-list :global(.read-row:last-child),.dispatch-row:last-child {border-bottom:0;}
 .reading-list :global(.read-cover) {position:relative;width:44px;height:61px;background:var(--field);color:var(--field-ink);border-left:3px solid var(--rule-new);display:grid;place-items:center;font-weight:600;font-size:18px;overflow:hidden;}
 .reading-list :global(.read-cover img) {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;background:var(--field);}
@@ -326,6 +327,10 @@ h1 span {font-family:Georgia,serif;color:var(--accent);font-weight:400;letter-sp
     const p=Object.fromEntries(formatter.formatToParts(new Date(epoch*1000)).map(e=>[e.type,e.value]));
     return [p.year,p.month,p.day].join('.');
   };
+  function updateLabel(epoch) {
+    const clock = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(epoch*1000));
+    return dateLabel(epoch)+' '+clock;
+  }
   function empty(message) {
     const p=document.createElement('p');
     p.className='now-empty';
@@ -383,7 +388,7 @@ h1 span {font-family:Georgia,serif;color:var(--accent);font-weight:400;letter-sp
       if (books.length) list.replaceChildren(...books.map(row));
       else empty('最近没有可展示的公开阅读记录。');
       const stale=(Date.now()/1000-data.updatedAt)>172800;
-      status.textContent='同步于 '+dateLabel(data.updatedAt)+(stale?' · 更新有延迟':'');
+      status.textContent='同步于 '+updateLabel(data.updatedAt)+(stale?' · 更新有延迟':'');
     })
     .catch(()=>{
       empty('阅读动态暂不可用，请打开阅读主页查看。');
