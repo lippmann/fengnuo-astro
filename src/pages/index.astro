@@ -24,6 +24,7 @@ const sections = [
   {no:'02',en:'WRITING',zh:'写的文',count:`${articles.length} 篇文章`,desc:'科普、财经、社会与人文。',href:'/writing'},
   {no:'03',en:'PROJECTS',zh:'编的程',count:`${projects.length} 个项目`,desc:'为自己解决一些问题。',href:'/projects'},
   {no:'04',en:'MURMURS',zh:'碎的念',count:`${feed.length.toLocaleString('en-US')} 条记录`,desc:'日常、阅读与只言片语。',href:'/tweets'},
+  {no:'05',en:'READING',zh:'读的书',count:'微信读书',desc:'我的阅读记录与书架。',href:'https://read.fengnuo.me',external:true},
 ];
 ---
 <Base title="冯诺" description="冯诺 — 译者、写作者、Vibe Coder">
@@ -31,7 +32,7 @@ const sections = [
   <header class="masthead shell">
     <a href="/" class="wordmark" aria-label="冯诺主页">FENGNUO<span>.</span>ME</a>
     <nav aria-label="主页栏目" class="nav-links">
-      {sections.map(s=><a href={s.href}>{s.zh}</a>)}
+      {sections.map(s=><a href={s.href} target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>{s.zh}</a>)}
     </nav>
     <button type="button" class="theme-toggle" id="themeBtn" aria-label="切换明暗主题" title="切换明暗主题"><span class="theme-symbol" aria-hidden="true"></span><span id="themeLabel">夜读</span></button>
   </header>
@@ -63,9 +64,9 @@ const sections = [
     </section>
 
     <section id="archive" class="archive" aria-labelledby="archive-title">
-      <div class="section-label"><h2 id="archive-title">目录 <em>Index</em></h2><span>FOUR WAYS IN &nbsp; / &nbsp; 04</span></div>
+      <div class="section-label"><h2 id="archive-title">目录 <em>Index</em></h2><span>FIVE WAYS IN &nbsp; / &nbsp; 05</span></div>
       <div class="directory">
-        {sections.map(s=><a class="directory-entry" href={s.href}>
+        {sections.map(s=><a class:list={['directory-entry', { 'directory-reading': s.external }]} href={s.href} target={s.external ? "_blank" : undefined} rel={s.external ? "noopener noreferrer" : undefined}>
           <span class="directory-number">{s.no}</span>
           <div class="directory-heading"><span>{s.en}</span><h3>{s.zh}</h3></div>
           <div class="directory-info"><span>{s.count}</span><p>{s.desc}</p></div>
@@ -168,6 +169,7 @@ h1 span {font-family:Georgia,serif;color:var(--accent);font-weight:400;letter-sp
 .directory {border-top:1px solid var(--rule-new);display:grid;grid-template-columns:1fr 1fr;}
 .directory-entry {min-height:154px;display:grid;grid-template-columns:36px minmax(100px,1fr) minmax(130px,.8fr) 26px;align-items:center;gap:13px;border-bottom:1px solid var(--rule-new);padding:24px 20px 24px 0;transition:background .25s;position:relative;}
 .directory-entry:nth-child(even) {border-left:1px solid var(--rule-new);padding-left:27px;padding-right:0;}
+.directory-entry.directory-reading {grid-column:1/-1;}
 .directory-entry:hover {background:var(--quiet);}
 .directory-number {align-self:start;font:12px 'IBM Plex Mono',monospace;color:var(--accent);}
 .directory-heading > span {font:10px 'IBM Plex Mono',monospace;color:var(--soft);letter-spacing:.08em;}
