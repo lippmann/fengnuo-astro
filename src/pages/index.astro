@@ -37,7 +37,25 @@ const dispatches = feed.filter(post => {
 const postDate = (post:any) => /^\d{4}-\d{2}-\d{2}$/.test(post.date || '')
   ? post.date.replaceAll('-','.') : dates(new Date(post.timestamp * 1000));
 const postExcerpt = (post:any) => {
-  const text = typeof post.text === 'string' ? post.text.trim() : '';
+  let text = typeof post.text === 'string' ? post.text.trim() : '';
+  // Existing quote-post records encode the user's comment and quoted tweet as
+  // a structured JSON string. Render only the user's comment + attribution.
+  if (post.platform === 'twitter' && text.startsWith('{')) {
+    try {
+      const quote = JSON.parse(text);
+      if (quote && typeof quote === 'object' && typeof quote.comment === 'string'
+          && typeof quote.rtText === 'string') {
+        const handle = typeof quote.rtHandle === 'string' && /^[A-Za-z0-9_]{1,20}$/.test(quote.rtHandle)
+          ? '@' + quote.rtHandle : '';
+        const author = typeof quote.rtAuthor === 'string' ? quote.rtAuthor.trim().slice(0,60) : '';
+        const source = handle || author;
+        const comment = quote.comment.trim();
+        text = comment
+          ? comment + (source ? '\n引用 ' + source : '')
+          : (source ? '转发 ' + source + ' 的帖子' : '转发帖子');
+      }
+    } catch {}
+  }
   const chars = Array.from(text);
   return chars.length > 200 ? chars.slice(0,197).join('') + '…' : text || '查看原帖';
 };
