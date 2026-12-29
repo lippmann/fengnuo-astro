@@ -11,6 +11,36 @@ const latest = feed[0];
 const lastLabel = latest?.platform === 'weread' ? '读书笔记' : latest?.platform === 'twitter' ? '推特博文' : '豆瓣广播';
 const lastTitle = latest?.platform === 'weread' ? (latest.text || '').split('\n')[0] : '';
 const dates = (d:Date) => d.toISOString().slice(0,10).replaceAll('-','.');
+// The social feed is the site's existing, publicly published archive. Do not
+// copy private notes or other platforms into the homepage's public dispatches.
+const publicPostUrl = (post:any) => {
+  if (typeof post.url !== 'string') return false;
+  try {
+    const u = new URL(post.url);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return false;
+    if (post.platform === 'twitter') return ['x.com','www.x.com','twitter.com','www.twitter.com'].includes(u.hostname)
+      && /^\/Surudo1892\/status\/\d+\/?$/i.test(u.pathname);
+    if (post.platform === 'douban') return ['www.douban.com','douban.com'].includes(u.hostname)
+      && (/^\/topic\/\d+\/?$/.test(u.pathname) || /^\/people\/L\.Revolution\/status\/\d+\/?$/i.test(u.pathname));
+    return false;
+  } catch { return false; }
+};
+const seenPosts = new Set<string>();
+const dispatches = feed.filter(post => {
+  if (!publicPostUrl(post) || !Number.isFinite(post.timestamp)) return false;
+  const normalizedUrl = new URL(post.url).pathname.replace(/\/$/,'').toLowerCase();
+  const key = post.platform + ':' + normalizedUrl;
+  if (seenPosts.has(key)) return false;
+  seenPosts.add(key);
+  return true;
+}).slice(0,4);
+const postDate = (post:any) => /^\d{4}-\d{2}-\d{2}$/.test(post.date || '')
+  ? post.date.replaceAll('-','.') : dates(new Date(post.timestamp * 1000));
+const postExcerpt = (post:any) => {
+  const text = typeof post.text === 'string' ? post.text.trim() : '';
+  const chars = Array.from(text);
+  return chars.length > 200 ? chars.slice(0,197).join('') + '…' : text || '查看原帖';
+};
 const socials = [
   ['微信阅读','微信读书阅读记录','https://read.fengnuo.me'],
   ['豆瓣','日常记录及书影音标记','https://www.douban.com/people/L.Revolution/'],
@@ -51,7 +81,7 @@ const sections = [
           <p><strong>语言爱好者。</strong>英语 CATTI 二级译者、日语 N1、西班牙语自测 B1、韩语认得谚文</p>
           <p><strong>杂食动物。</strong>阅读狂魔、20 年利物浦球迷、英式摇滚&amp;音乐剧爱好者</p>
         </div>
-        <a class="browse" href="#archive">翻开目录 <span aria-hidden="true">↓</span></a>
+        <div class="intro-actions"><a class="browse" href="#now">最近动态 <span aria-hidden="true">↓</span></a><a class="browse browse-secondary" href="#archive">翻开目录 <span aria-hidden="true">↓</span></a></div>
       </div>
       <a class="book-feature" href="/translations" aria-label="浏览译的书">
         <div class="book-feature-top"><span>ON THE SHELF</span><span>01 — {String(books.length).padStart(2,'0')}</span></div>
@@ -61,6 +91,37 @@ const sections = [
         </div>
         <div class="book-feature-bottom"><span>译作选辑 <small>SELECTED TRANSLATIONS</small></span><span class="corner-arrow" aria-hidden="true">↗</span></div>
       </a>
+    </section>
+
+    <section id="now" class="now" aria-labelledby="now-title">
+      <div class="section-label"><h2 id="now-title">此刻 <em>Now</em></h2><span>READING &amp; DISPATCHES</span></div>
+      <div class="now-grid">
+        <article class="now-panel reading-panel" aria-labelledby="reading-title">
+          <header class="now-panel-head">
+            <span class="now-kicker"><i></i> 01 / WECHAT READING</span>
+            <h3 id="reading-title">阅读动态</h3>
+            <p>最近读过的书，来自我的微信读书。</p>
+          </header>
+          <div id="reading-list" class="reading-list">
+            <p class="now-empty">最近阅读动态暂未加载。你也可以直接访问我的阅读主页。</p>
+          </div>
+          <footer class="now-panel-foot"><span id="reading-status" role="status" aria-live="polite">来源：微信读书</span><a href="https://read.fengnuo.me" target="_blank" rel="noopener noreferrer">阅读主页 ↗</a></footer>
+        </article>
+        <article class="now-panel dispatch-panel" aria-labelledby="dispatch-title">
+          <header class="now-panel-head">
+            <span class="now-kicker"><i></i> 02 / DOUBAN &amp; X</span>
+            <h3 id="dispatch-title">新近吐槽</h3>
+            <p>豆瓣广播与 X 上的日常只言片语。</p>
+          </header>
+          <div class="dispatch-list">
+            {dispatches.length ? dispatches.map(post=><a class="dispatch-row" href={post.url} target="_blank" rel="noopener noreferrer">
+              <div class="dispatch-meta"><span class:list={['platform-label',{'platform-douban':post.platform==='douban'}]}>{post.platform==='douban'?'豆瓣':'X'}</span><time datetime={new Date(post.timestamp*1000).toISOString()}>{postDate(post)}</time><span class="row-arrow" aria-hidden="true">↗</span></div>
+              <p>{postExcerpt(post)}</p>
+            </a>) : <p class="now-empty">没有可展示的公开动态。</p>}
+          </div>
+          <footer class="now-panel-foot"><span>{dispatches[0] ? '最近一条：'+postDate(dispatches[0]) : '来源：豆瓣、X'}</span><a href="/tweets">全部碎念 ↗</a></footer>
+        </article>
+      </div>
     </section>
 
     <section id="archive" class="archive" aria-labelledby="archive-title">
@@ -161,7 +222,39 @@ h1 span {font-family:Georgia,serif;color:var(--accent);font-weight:400;letter-sp
 .jacket-2 {transform:translate(4%,-48%) rotate(12deg);z-index:1;}
 .book-feature:hover .jacket-0 {transform:translate(-50%,-55%) rotate(0deg);}.book-feature:hover .jacket-1 {transform:translate(-118%,-46%) rotate(-17deg);}.book-feature:hover .jacket-2{transform:translate(18%,-45%) rotate(17deg);}
 .archive,.recent,.elsewhere {padding-top:24px;padding-bottom:64px;}
-#archive {scroll-margin-top:32px;}
+#archive,#now {scroll-margin-top:32px;}
+.intro-actions {display:flex;flex-wrap:wrap;column-gap:23px;align-items:center;}
+.browse-secondary {color:var(--soft)!important;border-color:var(--rule-new);}
+.now {padding:0 0 56px;}
+.now-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--rule-new);}
+.now-panel {min-width:0;display:flex;flex-direction:column;padding:26px clamp(20px,3.5vw,48px) 22px;}
+.reading-panel {padding-left:0;}
+.dispatch-panel {padding-right:0;border-left:1px solid var(--rule-new);}
+.now-panel-head {border-bottom:1px solid var(--rule-new);padding-bottom:20px;}
+.now-kicker {display:flex;align-items:center;gap:8px;font:10px/1.3 'IBM Plex Mono',monospace;color:var(--soft);letter-spacing:.08em;}
+.now-kicker i {width:6px;height:6px;background:var(--accent);display:inline-block;border-radius:50%;}
+.now-panel-head h3 {font-size:clamp(30px,3.3vw,46px);font-weight:700;letter-spacing:-.06em;line-height:1.15;margin:12px 0 7px;}
+.now-panel-head p {font-size:13px;color:var(--soft);margin:0;line-height:1.7;}
+.reading-list,.dispatch-list {flex:1;min-height:204px;}
+.reading-list :global(.read-row) {min-height:84px;padding:12px 0;display:grid;grid-template-columns:44px minmax(0,1fr) 22px;gap:14px;align-items:center;border-bottom:1px solid var(--rule-new);color:inherit;text-decoration:none;}
+.reading-list :global(.read-row:focus-visible) {outline:2px solid var(--accent);outline-offset:3px;}
+.reading-list :global(.read-row:last-child),.dispatch-row:last-child {border-bottom:0;}
+.reading-list :global(.read-cover) {position:relative;width:44px;height:61px;background:var(--field);color:var(--field-ink);border-left:3px solid var(--rule-new);display:grid;place-items:center;font-weight:600;font-size:18px;overflow:hidden;}
+.reading-list :global(.read-cover img) {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;background:var(--field);}
+.reading-list :global(.read-title) {font-weight:600;line-height:1.45;font-size:16px;margin:0 0 4px;overflow-wrap:anywhere;}
+.reading-list :global(.read-byline) {font-size:11px;line-height:1.6;color:var(--soft);margin:0;overflow-wrap:anywhere;}
+.reading-list :global(.read-row:hover .read-title) {color:var(--accent);}
+.reading-list :global(.read-arrow) {font-size:18px;justify-self:end;color:var(--accent);}
+.dispatch-row {display:block;min-height:84px;padding:12px 0;border-bottom:1px solid var(--rule-new);}
+.dispatch-meta {display:flex;align-items:center;gap:10px;color:var(--soft);font:11px/1.3 'IBM Plex Mono','Noto Serif SC',monospace;}
+.platform-label {min-width:24px;font-weight:600;color:var(--ink);}
+.platform-douban {color:var(--field-ink);background:var(--field);padding:2px 5px;}
+.row-arrow {color:var(--accent);margin-left:auto;font-size:16px;}
+.dispatch-row p {font-size:14px;line-height:1.65;margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere;}
+.dispatch-row:hover p {color:var(--accent);}
+.now-empty,.reading-list :global(.now-empty) {font-size:13px;color:var(--soft);padding:24px 0;line-height:1.8;}
+.now-panel-foot {display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:16px;border-top:1px solid var(--rule-new);font-size:11px;line-height:1.6;color:var(--soft);}
+.now-panel-foot a {color:var(--accent);white-space:nowrap;font-size:12px;font-weight:600;}
 .section-label {display:flex;justify-content:space-between;align-items:baseline;gap:15px;border-top:1px solid var(--ink);padding:17px 0 18px;}
 .section-label h2 {font-weight:700;line-height:1.2;font-size:25px;letter-spacing:-.035em;}
 .section-label h2 em {font-family:'Libre Baskerville',Georgia,serif;font-size:15px;font-weight:400;color:var(--soft);letter-spacing:-.06em;margin-left:12px;}
@@ -207,6 +300,7 @@ h1 span {font-family:Georgia,serif;color:var(--accent);font-weight:400;letter-sp
 @media(max-width:1080px){.shell{width:calc(100% - 68px)}.intro{gap:45px;padding-top:55px}.name-lockup{gap:12px}.roman{padding-bottom:0}.directory-entry{grid-template-columns:25px 1fr 22px;gap:10px;min-height:142px}.directory-info{grid-column:2;grid-row:2;display:flex;gap:12px;align-items:baseline;margin-top:-8px}.directory-info p{margin:0}.directory-arrow{grid-column:3;grid-row:1/3}.book-feature{min-height:400px}.cover-composition{min-height:290px}}
 @media(max-width:740px){.shell{width:calc(100% - 38px)}.masthead{height:auto;min-height:64px;flex-wrap:wrap;gap:0;padding:16px 0 12px}.wordmark{font-size:12px}.nav-links{order:3;width:100%;justify-content:space-between;gap:10px;margin-top:15px;font-size:13px}.theme-toggle{font-size:12px}.intro{grid-template-columns:1fr;gap:30px;padding:38px 0 40px}.intro-copy{min-width:0}.folio{font-size:10px}.name-lockup{margin:23px 0 15px;flex-wrap:nowrap;gap:15px}.roman{font-size:21px;padding-bottom:3px}.roles{margin-bottom:17px;font-size:13px}.intro-text{font-size:13px}.intro-text p{margin-bottom:9px}.browse{margin-top:9px}.book-feature{min-height:315px;padding:18px 20px}.cover-composition{min-height:225px}.book-jacket{max-width:138px;width:32%;min-width:86px}.book-feature-bottom{font-size:17px}.corner-arrow{width:36px;height:36px;font-size:21px}.archive,.recent,.elsewhere{padding-top:8px;padding-bottom:40px}.section-label{padding:13px 0;align-items:flex-end}.section-label h2{font-size:22px}.section-label h2 em{font-size:12px;margin-left:7px}.section-label > span{font-size:8px;letter-spacing:0}.directory{grid-template-columns:1fr}.directory-entry,.directory-entry:nth-child(even){border-left:0;padding:18px 2px;min-height:110px}.directory-heading h3{font-size:33px}.directory-info{margin-top:0}.directory-number{align-self:center}.directory-entry{grid-template-columns:22px minmax(0,1fr) 24px;gap:8px}.recent-grid{grid-template-columns:1fr;padding-top:17px;gap:24px}.article-row{grid-template-columns:76px 1fr 15px;gap:10px;padding:15px 0}.article-row h3{font-size:16px}.article-date{font-size:10px}.social-grid{grid-template-columns:1fr 1fr}.social-row:nth-child(n){border-left:0;padding:16px 12px 16px 0}.social-row:nth-child(even){border-left:1px solid var(--rule-new);padding-left:12px;padding-right:0}.social-row strong{font-size:16px}.social-row span{font-size:11px}.footer{padding:20px 0;}.footer>div{gap:12px}}
 @media(max-width:350px){.roman{font-size:15px}.name-lockup{gap:10px}.folio{font-size:9px}.section-label > span{display:none}.directory-info{display:block}.directory-info p{margin-top:3px}.social-grid{grid-template-columns:1fr}.social-row:nth-child(n){border-left:0;padding:14px 0}}
+@media(max-width:740px){.now{padding-bottom:32px}.now-grid{grid-template-columns:1fr}.now-panel{padding:21px 0 18px}.dispatch-panel{border-left:0;border-top:1px solid var(--rule-new)}.now-panel-head{padding-bottom:16px}.now-panel-head h3{font-size:35px}.reading-list,.dispatch-list{min-height:0}.reading-list :global(.read-row),.dispatch-row{min-height:80px}.now-panel-foot{padding-top:13px}.intro-actions{column-gap:20px}}
 @media(prefers-reduced-motion:reduce){.home *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 <script is:inline>
@@ -215,5 +309,91 @@ h1 span {font-family:Georgia,serif;color:var(--accent);font-weight:400;letter-sp
  if(!button||!label)return;
  function sync(){const dark=document.documentElement.getAttribute('data-theme')==='dark';label.textContent=dark?'日读':'夜读';button.setAttribute('aria-pressed',String(dark));}
  sync();button.addEventListener('click',()=>{const dark=document.documentElement.getAttribute('data-theme')==='dark';const next=dark?'light':'dark';document.documentElement.setAttribute('data-theme',next);localStorage.setItem('site-theme',next);sync();});
+})();
+</script>
+
+<script is:inline>
+(function () {
+  const list = document.getElementById('reading-list');
+  const status = document.getElementById('reading-status');
+  if (!list || !status) return;
+  const origin = 'https://read.fengnuo.me';
+  const endpoint = origin + '/data/recent.json';
+  const maxEpoch = Math.floor(Date.now()/1000) + 86400;
+  const validEpoch = value => Number.isFinite(value) && value > 0 && value <= maxEpoch;
+  const formatter = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'});
+  const dateLabel = epoch => {
+    if (!validEpoch(epoch)) return '';
+    const p=Object.fromEntries(formatter.formatToParts(new Date(epoch*1000)).map(e=>[e.type,e.value]));
+    return [p.year,p.month,p.day].join('.');
+  };
+  function updateLabel(epoch) {
+    const clock = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(epoch*1000));
+    return dateLabel(epoch)+' '+clock;
+  }
+  function empty(message) {
+    const p=document.createElement('p');
+    p.className='now-empty';
+    p.textContent=message;
+    list.replaceChildren(p);
+  }
+  function coverUrl(value) {
+    if (typeof value !== 'string' || !value) return null;
+    try {
+      const u=new URL(value, origin);
+      if (u.protocol!=='https:' || u.username || u.password || u.port) return null;
+      // Load imagery only from the reading site or recognised WeRead cover CDNs.
+      const trustedHosts=['cdn.weread.qq.com','wfqqreader-1252317822.image.myqcloud.com','res.weread.qq.com','rescdn.qqmail.com','weread-1258476243.file.myqcloud.com','weread-epub-1258476243.file.myqcloud.com','wx.qlogo.cn'];
+      if (u.origin===origin || trustedHosts.includes(u.hostname)) return u.href;
+    } catch {}
+    return null;
+  }
+  function row(book) {
+    const a=document.createElement('a');
+    a.className='read-row';
+    a.href=origin+'/shelf';a.setAttribute('aria-label',book.title+'，在阅读书架查看');
+    a.target='_blank';a.rel='noopener noreferrer';
+    const cover=document.createElement('span');cover.className='read-cover';cover.setAttribute('aria-hidden','true');cover.textContent='书';
+    const url=coverUrl(book.cover);
+    if (url) {
+      const img=document.createElement('img');img.src=url;img.alt='';img.width=44;img.height=61;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove(),{once:true});cover.append(img);
+    }
+    const text=document.createElement('div');
+    const title=document.createElement('h4');title.className='read-title';title.textContent=book.title;
+    const meta=document.createElement('p');meta.className='read-byline';
+    meta.textContent=[book.author,book.finishReading===1?'已读完':'最近阅读',dateLabel(book.readUpdateTime)].filter(Boolean).join(' · ');
+    text.append(title,meta);
+    const arrow=document.createElement('span');arrow.className='read-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';
+    a.append(cover,text,arrow);
+    return a;
+  }
+  const controller = new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),6000);
+  status.textContent='正在同步公开阅读动态…';
+  fetch(endpoint,{credentials:'omit',mode:'cors',signal:controller.signal})
+    .then(res=>{
+      if (!res.ok || !/application\/json/i.test(res.headers.get('content-type')||'')) throw new Error('Unavailable');
+      return res.json();
+    })
+    .then(data=>{
+      if (!data || !validEpoch(data.updatedAt) || !Array.isArray(data.books) || data.books.length>12) throw new Error('Invalid response');
+      const valid=data.books.filter(book=>book && typeof book.bookId==='string' && /^[A-Za-z0-9_-]{1,100}$/.test(book.bookId)
+        && typeof book.title==='string' && book.title.trim() && book.title.length<=300
+        && typeof book.author==='string' && book.author.length<=300
+        && (book.finishReading===0 || book.finishReading===1) && validEpoch(book.readUpdateTime));
+      const seen=new Set();
+      const books=valid.sort((a,b)=>b.readUpdateTime-a.readUpdateTime).filter(book=>{
+        if (seen.has(book.bookId)) return false;seen.add(book.bookId);return true;
+      }).slice(0,4);
+      if (books.length) list.replaceChildren(...books.map(row));
+      else empty('最近没有可展示的公开阅读记录。');
+      const stale=(Date.now()/1000-data.updatedAt)>172800;
+      status.textContent='同步于 '+updateLabel(data.updatedAt)+(stale?' · 更新有延迟':'');
+    })
+    .catch(()=>{
+      empty('阅读动态暂不可用，请打开阅读主页查看。');
+      status.textContent='公开阅读数据暂不可用';
+    })
+    .finally(()=>clearTimeout(timeout));
 })();
 </script>
